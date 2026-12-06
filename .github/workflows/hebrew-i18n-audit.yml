@@ -1,0 +1,26 @@
+name: Hebrew interface translation audit (temporary)
+
+on:
+  push:
+    branches: [hebrew-i18n-audit-2026-12-06]
+
+permissions:
+  contents: read
+
+jobs:
+  translation-report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Fetch the completed Hebrew catalogs
+        shell: bash
+        run: |
+          git clone https://github.com/shneyni/craft-i18n "$RUNNER_TEMP/craft-i18n"
+          git -C "$RUNNER_TEMP/craft-i18n" checkout fd9ffdae18ca1d03852174a993078fff4d77c11f
+      - name: Report every untranslated PdfCraft interface string
+        env:
+          CRAFT_I18N_DIR: ${{ runner.temp }}/craft-i18n
+          CRAFT_I18N_REQUIRED: "1"
+        run: cargo xtask i18n-report

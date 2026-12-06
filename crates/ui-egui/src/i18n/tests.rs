@@ -684,7 +684,7 @@ fn english_keys() -> std::collections::BTreeSet<(String, String)> {
 /// plural and dynamically looked-up strings the scan can't see).
 #[test]
 fn translation_gaps_report() {
-    const SHOWN: usize = 3;
+    const SHOWN: usize = 6000;
     if !catalogs_embedded() {
         println!("{REPORT_START}\nTranslation gaps: skipped, built without craft-i18n (set CRAFT_I18N_DIR to a craft-i18n checkout)\n{REPORT_END}");
         return;
