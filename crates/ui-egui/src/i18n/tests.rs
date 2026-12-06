@@ -705,10 +705,7 @@ fn translation_gaps_report() {
         let kept = keys.iter().filter(|(context, source)| context.is_empty() && found("", source).as_ref() == Some(source)).count();
         let mut line = format!("  {:<8} {:>5} missing, {kept:>4} kept in English", lang.code(), missing.len());
         for (i, (context, source)) in missing.iter().take(SHOWN).enumerate() {
-            let mut shown: String = source.chars().take(48).collect();
-            if shown.len() < source.len() {
-                shown.push('…');
-            }
+            let shown = source.clone();
             let key = if context.is_empty() { format!("{shown:?}") } else { format!("{context} / {shown:?}") };
             line.push_str(if i == 0 { ": " } else { ", " });
             line.push_str(&key);
