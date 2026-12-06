@@ -1,0 +1,1 @@
+Temporary trigger for the Hebrew i18n audit workflow. Not part of the PdfCraft feature.
