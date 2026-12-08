@@ -1,0 +1,87 @@
+name: Build PdfCraft Windows MSI and Portable ZIP
+
+on:
+  push:
+    branches:
+      - build/latest-msi-portable
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pdfcraft-windows-build
+  cancel-in-progress: false
+
+jobs:
+  windows-x64:
+    name: Windows x64 MSI and portable ZIP
+    runs-on: windows-latest
+    timeout-minutes: 240
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+      RUST_BACKTRACE: 1
+      PDFCRAFT_BUILD_CHANNEL: stable
+      PDFCRAFT_BUILD_SHA: ${{ github.sha }}
+      CRAFT_FONTS_DIR: ${{ github.workspace }}\craft-fonts
+      CRAFT_FONTS_REQUIRED: "1"
+      CRAFT_I18N_DIR: ${{ github.workspace }}\craft-i18n
+      CRAFT_I18N_REQUIRED: "1"
+
+    steps:
+      - name: Check out PdfCraft
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the pinned craft-fonts assets
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: storytold/craft-fonts
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+          path: craft-fonts
+          persist-credentials: false
+
+      - name: Check out Hebrew catalogs from craft-i18n PR #657
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: shneyni/craft-i18n
+          ref: 588e39b7f88349b3b387b071782f480127937f0d
+          path: craft-i18n
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: step-security/dtolnay-rust-toolchain@8dd607977d06adf4ed49b190381e74c17a9dd25f # v1.0.0
+        with:
+          toolchain: stable
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install WiX 5 and required extensions
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2 WixToolset.Util.wixext/5.0.2
+
+      - name: Build and package MSI plus portable ZIP
+        shell: pwsh
+        run: ./packaging/windows/package.ps1 -Arch x64
+
+      - name: Verify MSI and ZIP outputs
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem dist/release -File)
+          $msi = @($files | Where-Object { $_.Name -match '^pdfcraft-.*-windows-x64\.msi$' })
+          $zip = @($files | Where-Object { $_.Name -match '^pdfcraft-.*-windows-x64-portable\.zip$' })
+          if ($msi.Count -ne 1 -or $zip.Count -ne 1) {
+            throw "Expected exactly one MSI and one portable ZIP; found: $($files.Name -join ', ')"
+          }
+          Get-FileHash $msi[0].FullName -Algorithm SHA256
+          Get-FileHash $zip[0].FullName -Algorithm SHA256
+
+      - name: Upload the MSI and portable ZIP
+        uses: actions/upload-artifact@cf430e030dd5b5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: PdfCraft-Hebrew-Windows-x64
+          path: dist/release/*
+          if-no-files-found: error
+          retention-days: 30
