@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: pdfcraft-windows-build
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   windows-x64:
@@ -56,6 +56,12 @@ jobs:
           toolchain: stable
           targets: x86_64-pc-windows-msvc
 
+      - name: Apply PdfCraft version 0.23.2
+        shell: pwsh
+        run: |
+          cargo xtask version set 0.23.2
+          if ($LASTEXITCODE -ne 0) { throw "cargo xtask version set failed with exit code $LASTEXITCODE" }
+
       - name: Install WiX 5 and required extensions
         shell: pwsh
         run: |
@@ -70,10 +76,10 @@ jobs:
         shell: pwsh
         run: |
           $files = @(Get-ChildItem dist/release -File)
-          $msi = @($files | Where-Object { $_.Name -match '^pdfcraft-.*-windows-x64\.msi$' })
-          $zip = @($files | Where-Object { $_.Name -match '^pdfcraft-.*-windows-x64-portable\.zip$' })
+          $msi = @($files | Where-Object { $_.Name -match '^pdfcraft-0.23\.2-windows-x64\.msi$' })
+          $zip = @($files | Where-Object { $_.Name -match '^pdfcraft-0.23\.2-windows-x64-portable\.zip$' })
           if ($msi.Count -ne 1 -or $zip.Count -ne 1) {
-            throw "Expected exactly one MSI and one portable ZIP; found: $($files.Name -join ', ')"
+            throw "Expected exactly one PdfCraft 0.23.2 MSI and one portable ZIP; found: $($files.Name -join ', ')"
           }
           Get-FileHash $msi[0].FullName -Algorithm SHA256
           Get-FileHash $zip[0].FullName -Algorithm SHA256
@@ -81,7 +87,7 @@ jobs:
       - name: Upload the MSI and portable ZIP
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: PdfCraft-Hebrew-Windows-x64
+          name: PdfCraft-0.23.2-Hebrew-Windows-x64
           path: dist/release/*
           if-no-files-found: error
           retention-days: 30
