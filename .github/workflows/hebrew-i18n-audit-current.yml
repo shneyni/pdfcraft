@@ -18,7 +18,7 @@ jobs:
         shell: bash
         run: |
           git clone https://github.com/shneyni/craft-i18n "$RUNNER_TEMP/craft-i18n"
-          git -C "$RUNNER_TEMP/craft-i18n" checkout c5701c1ccbd589e2314f34a274fdfe70bd0d763f
+          git -C "$RUNNER_TEMP/craft-i18n" checkout 588e39b7f88349b3b387b071782f480127937f0d
       - name: Report every untranslated PdfCraft interface string
         env:
           CRAFT_I18N_DIR: ${{ runner.temp }}/craft-i18n
